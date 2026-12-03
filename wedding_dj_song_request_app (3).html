@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <title>NZ Wedding DJ Song Request</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Alpine.js -->
+  <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+  <style>
+    /* Smooth custom scrollbars for mobile */
+    ::-webkit-scrollbar {
+      width: 4px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #020617;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #334155;
+      border-radius: 9999px;
+    }
+  </style>
+</head>
+<body class="bg-slate-950 text-white font-sans antialiased min-h-screen flex flex-col justify-between selection:bg-purple-500 selection:text-white" x-data="djApp()">
+
+  <!-- NACHO LIBRE TRANSITION OVERLAY -->
+  <div x-show="isTransitioning"
+       x-transition:enter="transition ease-out duration-300"
+       x-transition:enter-start="opacity-0 scale-90"
+       x-transition:enter-end="opacity-100 scale-100"
+       x-transition:leave="transition ease-in duration-300"
+       x-transition:leave-start="opacity-100 scale-100"
+       x-transition:leave-end="opacity-0 scale-95"
+       class="fixed inset-0 z-50 flex flex-col items-center justify-center bg-slate-950/90 backdrop-blur-md p-4 text-center pointer-events-none">
+    <div class="relative flex flex-col items-center">
+      <!-- NACHO LIBRE GIF WITH CUSTOM SLOWER & SHORTER BOUNCE -->
+      <img :src="currentGif" alt="Nacho Libre" class="w-48 h-48 sm:w-56 sm:h-56 object-cover bg-slate-900 rounded-3xl border-4 border-purple-500/80 shadow-2xl shadow-purple-500/30 animate-[bounce_1.6s_infinite]" style="animation-timing-function: cubic-bezier(0.28, 0.84, 0.42, 1); transform-origin: center bottom;" onerror="this.src='https://placehold.co/224x224/581c87/e9d5ff?text=Nacho+Libre'" />
+    </div>
+    <p class="mt-4 text-purple-300 font-black tracking-wider uppercase text-sm animate-pulse max-w-xs" x-text="currentQuote"></p>
+  </div>
+
+  <!-- APP HEADER -->
+  <header class="p-5 border-b border-slate-800 text-center bg-slate-900/80 backdrop-blur sticky top-0 z-10 shadow-lg">
+    <h1 class="text-xl font-black tracking-tight text-purple-400 uppercase">🎵 Request A Song</h1>
+    <p class="text-slate-400 text-xs mt-0.5">
+      <span x-text="bankDetails.price"></span> per request • NZ Bank Transfer
+    </p>
+  </header>
+
+  <!-- MAIN VIEW CONTAINER -->
+  <main class="max-w-sm mx-auto w-full p-4 flex-1 flex flex-col justify-center">
+
+    <!-- VIEW 1: PLAYLIST -->
+    <template x-if="currentView === 'playlist'">
+      <div class="space-y-3">
+        
+        <!-- Track Count -->
+        <div class="space-y-2">
+          <div class="flex justify-between items-center px-1">
+            <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Pick a banger</p>
+            <p class="text-xs text-purple-400 font-medium" x-text="playlist.length + ' tracks'"></p>
+          </div>
+        </div>
+
+        <!-- Song Cards Container -->
+        <div class="space-y-2.5 max-h-[66vh] overflow-y-auto pr-1">
+          <template x-for="song in playlist" :key="song.id">
+            <div @click="selectSong(song)" class="flex items-center justify-between p-3.5 bg-slate-900 hover:bg-slate-800/80 border border-slate-800/80 hover:border-slate-700 rounded-2xl cursor-pointer transition active:scale-95 shadow-md">
+              <div class="flex items-center space-x-3">
+                <span class="text-slate-600 font-mono text-xs w-5 text-right font-bold" x-text="song.id"></span>
+                <div>
+                  <h2 class="font-bold text-sm text-slate-100 leading-tight" x-text="song.title"></h2>
+                  <p class="text-slate-400 text-xs mt-0.5" x-text="song.artist"></p>
+                </div>
+              </div>
+              <span class="bg-purple-600/20 text-purple-300 font-bold text-xs px-2.5 py-1 rounded-full border border-purple-500/30 flex-shrink-0" x-text="bankDetails.price"></span>
+            </div>
+          </template>
+        </div>
+      </div>
+    </template>
+
+    <!-- VIEW 2: NZ BANK PAYMENT DETAILS -->
+    <template x-if="currentView === 'payment' && selectedSong">
+      <div class="bg-slate-900 border border-slate-800 p-5 rounded-3xl text-center space-y-4 shadow-2xl">
+        <div>
+          <span class="text-xs font-bold uppercase tracking-widest text-purple-400">Step 1: Transfer Payment</span>
+          <h2 class="text-xl font-extrabold text-white mt-1" x-text="selectedSong?.title"></h2>
+          <p class="text-slate-400 text-xs" x-text="selectedSong?.artist"></p>
+        </div>
+
+        <!-- Bank Details Card with One-Tap Copy -->
+        <div class="bg-slate-950 p-4 rounded-2xl border border-slate-800 text-left space-y-3">
+          
+          <!-- Account Name -->
+          <div class="flex justify-between items-center">
+            <div>
+              <span class="text-slate-500 text-[10px] font-bold uppercase tracking-wider block">Account Name</span>
+              <span class="font-mono text-slate-100 font-bold text-xs" x-text="bankDetails.accountName"></span>
+            </div>
+            <button @click="copyToClipboard(bankDetails.accountName, 'name')" class="px-3 py-1 bg-slate-800 hover:bg-slate-700 text-purple-300 border border-purple-500/30 rounded-lg text-xs font-semibold transition active:scale-95">
+              <span x-text="copiedField === 'name' ? 'Copied! ✓' : 'Copy'"></span>
+            </button>
+          </div>
+
+          <!-- NZ Account Number -->
+          <div class="flex justify-between items-center">
+            <div>
+              <span class="text-slate-500 text-[10px] font-bold uppercase tracking-wider block">NZ Bank Account</span>
+              <span class="font-mono text-slate-100 font-bold text-xs" x-text="bankDetails.accountNumber"></span>
+            </div>
+            <button @click="copyToClipboard(bankDetails.accountNumber, 'acc')" class="px-3 py-1 bg-slate-800 hover:bg-slate-700 text-purple-300 border border-purple-500/30 rounded-lg text-xs font-semibold transition active:scale-95">
+              <span x-text="copiedField === 'acc' ? 'Copied! ✓' : 'Copy'"></span>
+            </button>
+          </div>
+
+          <!-- Particulars / Reference -->
+          <div class="flex justify-between items-center pt-2 border-t border-slate-800">
+            <div>
+              <span class="text-slate-500 text-[10px] font-bold uppercase tracking-wider block">Reference / Particulars</span>
+              <span class="font-mono text-purple-400 font-bold text-xs" x-text="selectedSong?.title"></span>
+            </div>
+            <button @click="copyToClipboard(selectedSong?.title || '', 'ref')" class="px-3 py-1 bg-purple-900/40 hover:bg-purple-800/60 text-purple-300 border border-purple-500/40 rounded-lg text-xs font-semibold transition active:scale-95">
+              <span x-text="copiedField === 'ref' ? 'Copied! ✓' : 'Copy'"></span>
+            </button>
+          </div>
+
+        </div>
+
+        <p class="text-slate-400 text-xs italic">
+          Transfer <strong class="text-purple-400" x-text="bankDetails.price"></strong> via your banking app (ANZ, ASB, BNZ, Westpac, etc.), then tap below.
+        </p>
+
+        <div class="pt-1 space-y-2">
+          <button @click="confirmPayment()" class="w-full py-3.5 bg-purple-600 hover:bg-purple-500 text-white font-bold rounded-xl shadow-lg transition active:scale-95 text-sm">
+            Step 2: I've Sent the Payment
+          </button>
+          <button @click="triggerTransition('playlist')" class="w-full py-2 text-slate-400 hover:text-white text-xs font-semibold">
+            Cancel
+          </button>
+        </div>
+      </div>
+    </template>
+
+    <!-- VIEW 3: VERIFIED DJ PASS -->
+    <template x-if="currentView === 'confirmation' && selectedSong">
+      <div class="bg-emerald-950/40 border-2 border-emerald-500 p-6 rounded-3xl text-center space-y-5 shadow-2xl">
+        <div class="w-14 h-14 bg-emerald-500/20 text-emerald-400 border border-emerald-500/40 rounded-full flex items-center justify-center mx-auto text-2xl font-black">
+          ✓
+        </div>
+
+        <div>
+          <span class="inline-block px-3 py-1 bg-emerald-500 text-slate-950 font-black text-xs uppercase tracking-wider rounded-full mb-2">
+            Verified Pass
+          </span>
+          <h2 class="text-2xl font-extrabold text-white" x-text="selectedSong?.title"></h2>
+          <p class="text-emerald-300 font-medium text-xs mt-1" x-text="selectedSong?.artist"></p>
+        </div>
+
+        <div class="bg-slate-950/90 p-4 rounded-xl border border-emerald-900/50 text-xs text-slate-300 space-y-2">
+          <p class="text-emerald-400 font-bold text-sm">Show this screen to the DJ!</p>
+          <p class="font-mono text-slate-200" x-text="'TIME: ' + timestamp"></p>
+          <p class="font-mono text-slate-500 text-xs" x-text="'REF: WED-' + referenceCode"></p>
+        </div>
+
+        <button @click="resetApp()" class="w-full py-3 bg-slate-800 hover:bg-slate-700 text-white font-bold rounded-xl transition text-xs">
+          Request Another Song
+        </button>
+      </div>
+    </template>
+
+  </main>
+
+  <footer class="p-3 text-center text-xs text-slate-600 border-t border-slate-900">
+    Wedding DJ Request System
+  </footer>
+
+  <script>
+    function djApp() {
+      return {
+        currentView: 'playlist',
+        selectedSong: null,
+        timestamp: '',
+        referenceCode: '',
+        copiedField: null,
+        isTransitioning: false,
+        currentQuote: '',
+        // Initialize with your first specified GIF URL
+        currentGif: 'https://media.tenor.com/s05g4KAntO0AAAAM/nacho-libre-jack-black.gif',
+
+        // REPLACED ENTIRE GIF LIBRARY WITH YOUR EXACT SPECIFIED URLS
+        nachoGifs: [
+          'https://media.tenor.com/s05g4KAntO0AAAAM/nacho-libre-jack-black.gif',
+          'https://media1.tenor.com/m/bgGPny4bHuwAAAAd/goodafternoon-kevin.gif',
+          'https://media1.tenor.com/m/iyOc_dtjb9gAAAAC/nacho-libre-nacho.gif',
+          'https://media1.tenor.com/m/G6w0zgE3DfsAAAAd/welcome.gif',
+          'https://media1.tenor.com/m/FN2_CMBxUuwAAAAC/report.gif'
+        ],
+
+        init() {
+          // Preload the GIFs as soon as the app loads so they instantly appear during transitions
+          this.nachoGifs.forEach(src => {
+            const img = new Image();
+            img.src = src;
+          });
+        },
+
+        // NACHO LIBRE QUOTES
+        nachoQuotes: [
+          "Chancho. When you are a man, sometimes you wear stretchy pants in your room. It's for fun.",
+          "Get that corn outta my face!",
+          "Did you not tell them they were the Lord's chips?",
+          "Those eggs were a lie, Steven. A lie!",
+          "Save me a piece of that corn for later.",
+          "Beneath the clothes, we find a man... and beneath the man, we find... his... nucleus.",
+          "Don't you want a little taste of the glory? See what it tastes like?",
+          "Do you not realize I have had diarrhea since Easters?",
+          "I don't believe in God, I believe in science."
+        ],
+
+        // NZ BANK DETAILS
+        bankDetails: {
+          accountName: "DJ Alex Smith",       
+          accountNumber: "12-3456-0789012-00", 
+          price: "$3.00"                      
+        },
+
+        // 44 SONG PLAYLIST (TRACKS 1-5 IN PRECISE ORDER)
+        playlist: [
+          { id: 1, title: 'Footloose', artist: 'Kenny Loggins' },
+          { id: 2, title: 'Shake It Off', artist: 'Taylor Swift' },
+          { id: 3, title: 'Paper Planes', artist: 'M.I.A.' },
+          { id: 4, title: 'Temperature', artist: 'Sean Paul' },
+          { id: 5, title: 'I Know You Want Me', artist: 'Pitbull' },
+          { id: 6, title: 'Sweet Caroline', artist: 'Neil Diamond' },
+          { id: 7, title: 'Call Me Maybe', artist: 'Carly Rae Jepsen' },
+          { id: 8, title: 'Ride', artist: 'Twenty One Pilots' },
+          { id: 9, title: 'That’s So True', artist: 'Gracie Abrams' },
+          { id: 10, title: 'Attention', artist: 'Charlie Puth' },
+          { id: 11, title: 'Rude', artist: 'MAGIC!' },
+          { id: 12, title: 'What Makes You Beautiful', artist: 'One Direction' },
+          { id: 13, title: 'Midnight Sun', artist: 'Zara Larsson' },
+          { id: 14, title: 'Sweet but Psycho', artist: 'Ava Max' },
+          { id: 15, title: 'I Like Me Better', artist: 'Lauv' },
+          { id: 16, title: 'Kiss Me', artist: 'Sixpence None the Richer' },
+          { id: 17, title: 'Demons', artist: 'Imagine Dragons' },
+          { id: 18, title: 'Him & I', artist: 'G-Eazy & Halsey' },
+          { id: 19, title: 'Bye Bye Bye', artist: '*NSYNC' },
+          { id: 20, title: 'Youngblood', artist: '5 Seconds of Summer' },
+          { id: 21, title: 'High Hopes', artist: 'Panic! At The Disco' },
+          { id: 22, title: 'It Wasn’t Me', artist: 'Shaggy' },
+          { id: 23, title: 'Oh, Pretty Woman', artist: 'Roy Orbison' },
+          { id: 24, title: 'Uptown Girl', artist: 'Billy Joel' },
+          { id: 25, title: 'Could You Be Loved', artist: 'Bob Marley & The Wailers' },
+          { id: 26, title: 'Another One Bites the Dust', artist: 'Queen' },
+          { id: 27, title: 'Ain’t No Mountain High Enough', artist: 'Marvin Gaye & Tammi Terrell' },
+          { id: 28, title: 'Killing Me Softly', artist: 'Fugees' },
+          { id: 29, title: 'Kiss', artist: 'Prince' },
+          { id: 30, title: 'I Love It', artist: 'Icona Pop ft. Charli XCX' },
+          { id: 31, title: 'Me Too', artist: 'Meghan Trainor' },
+          { id: 32, title: 'Bang Bang', artist: 'Jessie J, Ariana Grande, Nicki Minaj' },
+          { id: 33, title: 'Dancing in the Moonlight', artist: 'Toploader' },
+          { id: 34, title: 'Fancy', artist: 'Iggy Azalea ft. Charli XCX' },
+          { id: 35, title: 'Wannabe', artist: 'Spice Girls' },
+          { id: 36, title: 'Lady Marmalade', artist: 'Christina Aguilera, Pink, Mýa, Lil’ Kim' },
+          { id: 37, title: 'Thrift Shop', artist: 'Macklemore & Ryan Lewis' },
+          { id: 38, title: 'This Love', artist: 'Maroon 5' },
+          { id: 39, title: 'All About That Bass', artist: 'Meghan Trainor' },
+          { id: 40, title: 'Timber', artist: 'Pitbull ft. Ke$ha' },
+          { id: 41, title: 'TiK ToK', artist: 'Ke$ha' },
+          { id: 42, title: 'Feels', artist: 'Calvin Harris ft. Pharrell Williams' },
+          { id: 43, title: 'Scream & Shout', artist: 'will.i.am ft. Britney Spears' },
+          { id: 44, title: 'The Sweet Escape', artist: 'Gwen Stefani ft. Akon' }
+        ],
+
+        triggerTransition(targetView) {
+          const randomQuoteIdx = Math.floor(Math.random() * this.nachoQuotes.length);
+          const randomGifIdx = Math.floor(Math.random() * this.nachoGifs.length);
+          
+          this.currentQuote = this.nachoQuotes[randomQuoteIdx];
+          this.currentGif = this.nachoGifs[randomGifIdx];
+          this.isTransitioning = true;
+          
+          // Wait longer so users can read the quote (2.0 seconds before swapping the UI underneath)
+          setTimeout(() => {
+            this.currentView = targetView;
+          }, 2000);
+          
+          // Extend total transition duration to 3600ms to allow a slower, smoother effect
+          setTimeout(() => {
+            this.isTransitioning = false;
+          }, 3600);
+        },
+
+        selectSong(song) {
+          this.selectedSong = song;
+          this.triggerTransition('payment');
+        },
+
+        confirmPayment() {
+          const now = new Date();
+          this.timestamp = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+          this.referenceCode = Math.floor(1000 + Math.random() * 9000);
+          this.triggerTransition('confirmation');
+        },
+
+        resetApp() {
+          this.selectedSong = null;
+          this.triggerTransition('playlist');
+        },
+
+        copyToClipboard(text, field) {
+          if (navigator.clipboard) {
+            navigator.clipboard.writeText(text);
+          } else {
+            const el = document.createElement('textarea');
+            el.value = text;
+            document.body.appendChild(el);
+            el.select();
+            document.execCommand('copy');
+            document.body.removeChild(el);
+          }
+          this.copiedField = field;
+          setTimeout(() => { this.copiedField = null; }, 2000);
+        }
+      }
+    }
+  </script>
+</body>
+</html>
