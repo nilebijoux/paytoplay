@@ -20,9 +20,39 @@
       background: #334155;
       border-radius: 9999px;
     }
+    @keyframes miniNachoPop {
+      0% {
+        opacity: 0;
+        transform: translate(-50%, -50%) scale(0.3) rotate(-15deg);
+      }
+      25% {
+        opacity: 1;
+        transform: translate(-50%, -90%) scale(1.1) rotate(8deg);
+      }
+      75% {
+        opacity: 1;
+        transform: translate(-50%, -115%) scale(1) rotate(-4deg);
+      }
+      100% {
+        opacity: 0;
+        transform: translate(-50%, -140%) scale(0.8) rotate(0deg);
+      }
+    }
+    .mini-nacho-pop {
+      animation: miniNachoPop 0.9s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
   </style>
 </head>
-<body class="bg-slate-950 text-white font-sans antialiased min-h-screen flex flex-col justify-between selection:bg-purple-500 selection:text-white" x-data="djApp()">
+<body class="bg-slate-950 text-white font-sans antialiased min-h-screen flex flex-col justify-between selection:bg-purple-500 selection:text-white" x-data="djApp()" @click="spawnMiniNacho($event)">
+
+  <!-- TINY MINI NACHO POPUPS ON CLICK -->
+  <template x-for="pop in miniNachos" :key="pop.id">
+    <img :src="pop.gif"
+         alt="Mini Nacho"
+         :style="`left: ${pop.x}px; top: ${pop.y}px;`"
+         class="fixed z-50 w-14 h-14 object-cover rounded-full border-2 border-purple-400 shadow-lg shadow-purple-500/40 pointer-events-none mini-nacho-pop"
+         onerror="this.src='https://placehold.co/56x56/581c87/e9d5ff?text=🤼'" />
+  </template>
 
   <!-- NACHO LIBRE TRANSITION OVERLAY -->
   <div x-show="isTransitioning"
@@ -119,9 +149,9 @@
           <div class="flex justify-between items-center pt-2 border-t border-slate-800">
             <div>
               <span class="text-slate-500 text-[10px] font-bold uppercase tracking-wider block">Reference / Particulars</span>
-              <span class="font-mono text-purple-400 font-bold text-xs" x-text="selectedSong?.title"></span>
+              <span class="font-mono text-purple-400 font-bold text-xs" x-text="bankDetails.reference"></span>
             </div>
-            <button @click="copyToClipboard(selectedSong?.title || '', 'ref')" class="px-3 py-1 bg-purple-900/40 hover:bg-purple-800/60 text-purple-300 border border-purple-500/40 rounded-lg text-xs font-semibold transition active:scale-95">
+            <button @click="copyToClipboard(bankDetails.reference, 'ref')" class="px-3 py-1 bg-purple-900/40 hover:bg-purple-800/60 text-purple-300 border border-purple-500/40 rounded-lg text-xs font-semibold transition active:scale-95">
               <span x-text="copiedField === 'ref' ? 'Copied! ✓' : 'Copy'"></span>
             </button>
           </div>
@@ -186,6 +216,7 @@
         copiedField: null,
         isTransitioning: false,
         currentQuote: '',
+        miniNachos: [],
         // Initialize with your first specified GIF URL
         currentGif: 'https://media.tenor.com/s05g4KAntO0AAAAM/nacho-libre-jack-black.gif',
 
@@ -221,8 +252,9 @@
 
         // NZ BANK DETAILS
         bankDetails: {
-          accountName: "DJ Alex Smith",       
-          accountNumber: "12-3456-0789012-00", 
+          accountName: "BRANNA DAWSON",       
+          accountNumber: "06-0145-0351995-00", 
+          reference: "Wedding",
           price: "$3.00"                      
         },
 
@@ -308,6 +340,23 @@
         resetApp() {
           this.selectedSong = null;
           this.triggerTransition('playlist');
+        },
+
+        spawnMiniNacho(event) {
+          // Only trigger when clicking interactive elements (buttons, song rows, etc.)
+          const interactive = event.target.closest('button, .cursor-pointer');
+          if (!interactive) return;
+
+          const randomGif = this.nachoGifs[Math.floor(Math.random() * this.nachoGifs.length)];
+          const id = Date.now() + Math.random();
+          const x = event.clientX || window.innerWidth / 2;
+          const y = event.clientY || window.innerHeight / 2;
+
+          this.miniNachos.push({ id, x, y, gif: randomGif });
+
+          setTimeout(() => {
+            this.miniNachos = this.miniNachos.filter(item => item.id !== id);
+          }, 900);
         },
 
         copyToClipboard(text, field) {
